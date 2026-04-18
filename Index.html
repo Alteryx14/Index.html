@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Pratik Jagtap | Aviation Business Analyst</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Share+Tech+Mono&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --void:#00070f;
+  --panel:#001624;
+  --hud:#00ff9d;
+  --hud-dim:rgba(0,255,157,.12);
+  --sky:#00aaff;
+  --amber:#ff9500;
+  --red:#ff3b30;
+  --white:#e8f8f2;
+  --muted:rgba(232,248,242,.42);
+  --glass:rgba(0,255,157,.025);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;scrollbar-width:thin;scrollbar-color:var(--hud) var(--void);}
+::-webkit-scrollbar{width:4px;}::-webkit-scrollbar-track{background:var(--void);}::-webkit-scrollbar-thumb{background:var(--hud);}
+body{font-family:'DM Sans',sans-serif;background:var(--void);color:var(--white);overflow-x:hidden;cursor:none;}
+
+/* SCANLINES */
+body::after{content:'';position:fixed;inset:0;z-index:9998;pointer-events:none;
+  background:repeating-linear-gradient(to bottom,transparent 0,transparent 2px,rgba(0,0,0,.09) 2px,rgba(0,0,0,.09) 4px);
+  animation:scanMove 10s linear infinite;}
+@keyframes scanMove{from{background-position:0 0;}to{background-position:0 80px;}}
+
+/* LOADER */
+#loader{position:fixed;inset:0;z-index:99999;background:var(--void);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-family:'Share Tech Mono',monospace;
+  transition:opacity .8s ease,visibility .8s ease;}
+#loader.hide{opacity:0;visibility:hidden;pointer-events:none;}
+.ld-box{border:1px solid rgba(0,255,157,.25);padding:2.5rem 3rem;max-width:460px;width:90%;position:relative;}
+.ld-box::before,.ld-box::after{content:'';position:absolute;width:18px;height:18px;border-color:var(--hud);border-style:solid;}
+.ld-box::before{top:-1px;left:-1px;border-width:2px 0 0 2px;}
+.ld-box::after{bottom:-1px;right:-1px;border-width:0 2px 2px 0;}
+.ld-title{font-family:'Orbitron',monospace;font-size:.95rem;font-weight:700;color:var(--hud);letter-spacing:.15em;margin-bottom:1.5rem;}
+.ld-line{font-size:.76rem;color:var(--muted);margin:.3rem 0;opacity:0;animation:fade1 .25s forwards;}
+.ld-line.ok{color:var(--hud);}
+.ld-line:nth-child(2){animation-delay:.3s;}
+.ld-line:nth-child(3){animation-delay:.65s;}
+.ld-line:nth-child(4){animation-delay:1s;}
+.ld-line:nth-child(5){animation-delay:1.3s;}
+.ld-line:nth-child(6){animation-delay:1.6s;color:var(--amber);}
+@keyframes fade1{to{opacity:1;}}
+.ld-bar-w{height:2px;background:rgba(0,255,157,.1);margin-top:1.5rem;overflow:hidden;}
+.ld-bar{height:100%;width:0;background:var(--hud);box-shadow:0 0 8px var(--hud);animation:lbar 2s ease forwards;}
+@keyframes lbar{to{width:100%;}}
+.ld-name{font-family:'Orbitron',monospace;font-size:2rem;font-weight:900;color:var(--hud);
+  text-align:center;margin-top:1.2rem;letter-spacing:.08em;
+  text-shadow:0 0 24px rgba(0,255,157,.7);opacity:0;animation:fade1 .3s 1.75s forwards;}
+
+/* CURSOR */
+#cur{position:fixed;pointer-events:none;z-index:99997;transform:translate(-50%,-50%);}
+.cur-ring{position:absolute;top:50%;left:50%;width:28px;height:28px;border-radius:50%;
+  border:1px solid rgba(0,255,157,.55);transform:translate(-50%,-50%);
+  transition:width .15s,height .15s;}
+.cur-dot{position:absolute;top:50%;left:50%;width:4px;height:4px;border-radius:50%;
+  background:var(--hud);box-shadow:0 0 5px var(--hud);transform:translate(-50%,-50%);}
+.cur-l{position:absolute;background:rgba(0,255,157,.65);}
+.cur-l.h{width:12px;height:1px;top:50%;transform:translateY(-50%);}
+.cur-l.h.lft{right:calc(50% + 3px);}
+.cur-l.h.rgt{left:calc(50% + 3px);}
+.cur-l.v{width:1px;height:12px;left:50%;transform:translateX(-50%);}
+.cur-l.v.up{bottom:calc(50% + 3px);}
+.cur-l.v.dn{top:calc(50% + 3px);}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:1000;
+  padding:.8rem 5%;display:flex;align-items:center;justify-content:space-between;
+  background:rgba(0,7,15,.92);backdrop-filter:blur(20px);
+  border-bottom:1px solid rgba(0,255,157,.1);
+  transform:translateY(-100%);animation:navD .5s 2.5s ease forwards;}
+@keyframes navD{to{transform:translateY(0);}}
+.nav-logo{font-family:'Orbitron',monospace;font-size:.95rem;font-weight:700;
+  color:var(--hud);letter-spacing:.1em;display:flex;align-items:center;gap:.5rem;}
+.nav-links{display:flex;gap:2rem;list-style:none;}
+.nav-links a{font-family:'Share Tech Mono',monospace;font-size:.68rem;letter-spacing:.12em;
+  color:var(--muted);text-decoration:none;text-transform:uppercase;transition:color .2s;
+  display:flex;align-items:center;gap:.25rem;}
+.nav-links a::before{content:'//';color:rgba(0,255,157,.25);transition:color .2s;}
+.nav-links a:hover{color:var(--hud);}
+.nav-links a:hover::before{color:var(--hud);}
+
+/* HUD CARD */
+.hud-card{background:var(--glass);border:1px solid rgba(0,255,157,.13);
+  border-radius:3px;padding:1.5rem;position:relative;
+  transition:border-color .3s,background .3s,box-shadow .3s;}
+.hud-card::before,.hud-card::after{content:'';position:absolute;width:12px;height:12px;
+  border-color:var(--hud);border-style:solid;transition:width .25s,height .25s;}
+.hud-card::before{top:-1px;left:-1px;border-width:2px 0 0 2px;}
+.hud-card::after{bottom:-1px;right:-1px;border-width:0 2px 2px 0;}
+.hud-card:hover{border-color:rgba(0,255,157,.35);background:rgba(0,255,157,.04);
+  box-shadow:0 0 30px rgba(0,255,157,.06);}
+.hud-card:hover::before,.hud-card:hover::after{width:20px;height:20px;}
+
+/* SECTIONS */
+section{position:relative;z-index:1;padding:6rem 5%;}
+.sec-lbl{font-family:'Share Tech Mono',monospace;font-size:.7rem;letter-spacing:.25em;
+  color:var(--hud);text-transform:uppercase;opacity:.75;margin-bottom:.4rem;
+  display:flex;align-items:center;gap:.6rem;}
+.sec-lbl::after{content:'';display:block;height:1px;width:48px;
+  background:linear-gradient(90deg,var(--hud),transparent);}
+.sec-title{font-family:'Orbitron',monospace;font-size:clamp(1.7rem,4vw,2.6rem);
+  font-weight:900;letter-spacing:-.01em;margin-bottom:2.5rem;line-height:1.05;}
+.sec-title .g{color:var(--hud);}
+
+/* REVEAL */
+.rv{opacity:0;transform:translateY(28px);transition:opacity .65s ease,transform .65s ease;}
+.rv.fl{transform:translateX(-40px);}
+.rv.fr{transform:translateX(40px);}
+.rv.vis{opacity:1;transform:translate(0);}
+
+/* ===========================
+   HERO
+   =========================== */
+#hero{min-height:100vh;display:flex;align-items:center;padding-top:4rem;overflow:hidden;}
+#star-cvs{position:absolute;inset:0;pointer-events:none;width:100%;height:100%;}
+.hero-g{display:grid;grid-template-columns:1fr 1fr;gap:4%;align-items:center;width:100%;position:relative;z-index:2;}
+
+/* Radar */
+.radar-wrap{display:flex;flex-direction:column;align-items:center;gap:1rem;}
+.radar-outer{position:relative;width:min(360px,88vw);height:min(360px,88vw);}
+#rdCvs{width:100%;height:100%;border-radius:50%;
+  border:1px solid rgba(0,255,157,.25);
+  box-shadow:0 0 50px rgba(0,255,157,.12),0 0 100px rgba(0,255,157,.05),inset 0 0 50px rgba(0,0,0,.85);}
+.rd-lbl{position:absolute;font-family:'Share Tech Mono',monospace;font-size:.62rem;color:rgba(0,255,157,.4);letter-spacing:.08em;}
+.rd-lbl.N{top:6px;left:50%;transform:translateX(-50%);}
+.rd-lbl.E{right:6px;top:50%;transform:translateY(-50%);}
+.rd-lbl.S{bottom:6px;left:50%;transform:translateX(-50%);}
+.rd-lbl.W{left:6px;top:50%;transform:translateY(-50%);}
+.rd-status{font-family:'Share Tech Mono',monospace;font-size:.66rem;
+  color:var(--muted);text-align:center;letter-spacing:.1em;}
+.live{color:var(--hud);animation:blnk 1.1s infinite;}
+@keyframes blnk{0%,100%{opacity:1;}50%{opacity:0;}}
+
+/* Hero text */
+.hero-txt{display:flex;flex-direction:column;gap:1.1rem;}
+.flt-id{font-family:'Share Tech Mono',monospace;font-size:.7rem;
+  color:var(--muted);letter-spacing:.18em;display:flex;align-items:center;gap:.75rem;}
+.flt-id::before{content:'▶';color:var(--hud);font-size:.55rem;animation:blnk 1s infinite;}
+.h-name{font-family:'Orbitron',monospace;font-weight:900;line-height:.95;
+  font-size:clamp(2.8rem,7.5vw,5.8rem);letter-spacing:-.02em;}
+.rw{display:inline-block;opacity:0;transform:translateX(-90px) skewX(-12deg);
+  animation:rwIn .55s ease forwards;}
+.rw:nth-child(1){animation-delay:2.7s;}
+.rw:nth-child(2){animation-delay:2.9s;color:var(--hud);}
+@keyframes rwIn{0%{opacity:0;transform:translateX(-90px) skewX(-12deg);}70%{opacity:1;transform:translateX(7px) skewX(2deg);}100%{opacity:1;transform:none;}}
+.h-role{font-family:'Share Tech Mono',monospace;font-size:clamp(.8rem,1.5vw,.95rem);
+  color:var(--amber);letter-spacing:.14em;text-transform:uppercase;
+  opacity:0;animation:fade1 .4s 3.1s forwards;}
+.h-bio{font-size:.92rem;line-height:1.78;color:var(--muted);max-width:450px;
+  opacity:0;animation:fade1 .4s 3.3s forwards;}
+.h-stats{display:flex;gap:2rem;flex-wrap:wrap;opacity:0;animation:fade1 .4s 3.45s forwards;}
+.h-stat{display:flex;flex-direction:column;gap:.05rem;}
+.st-v{font-family:'Orbitron',monospace;font-size:1.65rem;font-weight:700;
+  color:var(--hud);text-shadow:0 0 16px rgba(0,255,157,.5);}
+.st-k{font-family:'Share Tech Mono',monospace;font-size:.6rem;color:var(--muted);
+  letter-spacing:.1em;text-transform:uppercase;}
+.h-cta{display:flex;gap:1rem;flex-wrap:wrap;opacity:0;animation:fade1 .4s 3.6s forwards;}
+.btn{padding:.65rem 1.5rem;font-family:'Share Tech Mono',monospace;font-size:.75rem;
+  letter-spacing:.1em;text-decoration:none;cursor:none;border:none;
+  transition:all .2s;display:inline-flex;align-items:center;gap:.4rem;text-transform:uppercase;}
+.btn-hud{background:var(--hud);color:var(--void);font-weight:bold;
+  box-shadow:0 0 20px rgba(0,255,157,.35);}
+.btn-hud:hover{box-shadow:0 0 40px rgba(0,255,157,.7);transform:translateY(-2px);}
+.btn-g{background:transparent;color:var(--hud);border:1px solid rgba(0,255,157,.4);}
+.btn-g:hover{background:rgba(0,255,157,.07);transform:translateY(-2px);}
+
+/* Runway strip */
+#rwy{display:flex;gap:7px;align-items:center;padding:.9rem 5%;
+  background:rgba(0,0,0,.35);border-top:1px solid rgba(0,255,157,.06);
+  border-bottom:1px solid rgba(0,255,157,.06);overflow:hidden;}
+.rl{width:34px;height:3px;background:var(--amber);border-radius:2px;flex-shrink:0;
+  animation:rlP 2.2s infinite;animation-delay:calc(var(--i)*.11s);}
+@keyframes rlP{0%,100%{opacity:.18;}50%{opacity:.9;box-shadow:0 0 6px var(--amber);}}
+
+/* MARQUEE */
+.mq-outer{overflow:hidden;white-space:nowrap;padding:.85rem 0;
+  border-top:1px solid rgba(0,255,157,.07);border-bottom:1px solid rgba(0,255,157,.07);
+  background:rgba(0,255,157,.01);}
+.mq-track{display:inline-flex;gap:2.5rem;animation:marq 24s linear infinite;}
+.mq-track:hover{animation-play-state:paused;}
+@keyframes marq{to{transform:translateX(-50%);}}
+.mq-i{font-family:'Share Tech Mono',monospace;font-size:.72rem;letter-spacing:.1em;
+  color:var(--muted);display:inline-flex;align-items:center;gap:.45rem;}
+.mq-i .d{color:var(--hud);font-size:.45rem;}
+
+/* ===========================
+   SKILLS / INSTRUMENT PANEL
+   =========================== */
+#skills{background:linear-gradient(180deg,transparent,rgba(0,22,36,.4),transparent);}
+.sk-tabs{display:flex;gap:1rem;margin-bottom:2.5rem;flex-wrap:wrap;}
+.sk-tab{padding:.38rem 1rem;font-family:'Share Tech Mono',monospace;font-size:.68rem;
+  letter-spacing:.1em;cursor:none;border:1px solid rgba(0,255,157,.2);
+  background:transparent;color:var(--muted);transition:all .2s;text-transform:uppercase;}
+.sk-tab.on{background:var(--hud);color:var(--void);border-color:var(--hud);}
+.sk-tab:hover:not(.on){border-color:rgba(0,255,157,.45);color:var(--hud);}
+.gauges-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:2rem;}
+.gw{display:flex;flex-direction:column;align-items:center;gap:.6rem;}
+.g-svg{width:130px;height:130px;}
+.g-track{fill:none;stroke:rgba(0,255,157,.07);stroke-width:7;}
+.g-ring{fill:none;stroke-width:7;stroke-dasharray:314.16;stroke-dashoffset:314.16;
+  stroke-linecap:round;transform:rotate(-90deg);transform-origin:center;
+  transition:stroke-dashoffset 1.6s cubic-bezier(.4,0,.2,1);}
+.g-ring.gh{stroke:var(--hud);filter:drop-shadow(0 0 4px rgba(0,255,157,.6));}
+.g-ring.gs{stroke:var(--sky);filter:drop-shadow(0 0 4px rgba(0,170,255,.6));}
+.g-ring.ga{stroke:var(--amber);filter:drop-shadow(0 0 4px rgba(255,149,0,.6));}
+.g-pct{font-family:'Orbitron',monospace;font-size:1.05rem;font-weight:700;fill:var(--white);}
+.g-nm{font-family:'Share Tech Mono',monospace;font-size:.54rem;fill:var(--muted);letter-spacing:.06em;}
+.g-lbl{font-family:'Share Tech Mono',monospace;font-size:.62rem;letter-spacing:.08em;
+  color:var(--muted);text-align:center;text-transform:uppercase;}
+
+/* ===========================
+   EXPERIENCE / FLIGHT LOG
+   =========================== */
+#experience{background:rgba(0,8,16,.5);}
+.fl-route{position:relative;padding-left:2.5rem;}
+.fl-route::before{content:'';position:absolute;left:0;top:0;bottom:0;width:1.5px;
+  background:repeating-linear-gradient(to bottom,var(--hud) 0,var(--hud) 10px,transparent 10px,transparent 22px);
+  opacity:.35;}
+.wpt{position:relative;margin-bottom:2.5rem;}
+.wpt::before{content:'◆';position:absolute;left:-2.7rem;top:1.5rem;
+  color:var(--hud);font-size:.7rem;text-shadow:0 0 8px var(--hud),0 0 16px rgba(0,255,157,.4);}
+.wp-code{font-family:'Share Tech Mono',monospace;font-size:.62rem;letter-spacing:.2em;
+  color:rgba(0,255,157,.45);margin-bottom:.45rem;}
+.wp-ti{font-family:'Orbitron',monospace;font-size:.98rem;font-weight:700;margin-bottom:.2rem;}
+.wp-co{font-size:.85rem;font-weight:600;color:var(--amber);margin-bottom:.25rem;}
+.wp-pe{font-family:'Share Tech Mono',monospace;font-size:.7rem;color:var(--sky);
+  background:rgba(0,170,255,.07);border:1px solid rgba(0,170,255,.18);
+  padding:.14rem .55rem;display:inline-block;margin-bottom:.9rem;}
+.wp-ul{list-style:none;display:flex;flex-direction:column;gap:.45rem;}
+.wp-ul li{font-size:.83rem;color:var(--muted);line-height:1.65;padding-left:1.1rem;position:relative;}
+.wp-ul li::before{content:'>';position:absolute;left:0;color:var(--hud);
+  font-family:'Share Tech Mono',monospace;font-size:.72rem;}
+
+/* ===========================
+   DASHBOARD
+   =========================== */
+#dashboard{}
+.dg{display:grid;grid-template-columns:repeat(12,1fr);gap:1.4rem;}
+.dc.s4{grid-column:span 4;} .dc.s6{grid-column:span 6;}
+.dc.s8{grid-column:span 8;} .dc.s12{grid-column:span 12;}
+.dc-lbl{font-family:'Share Tech Mono',monospace;font-size:.62rem;letter-spacing:.15em;
+  color:rgba(0,255,157,.45);text-transform:uppercase;margin-bottom:.7rem;}
+.kpi-v{font-family:'Orbitron',monospace;font-size:2.3rem;font-weight:900;line-height:1;}
+.kpi-s{font-family:'Share Tech Mono',monospace;font-size:.68rem;color:var(--muted);margin-top:.25rem;}
+.cw{position:relative;width:100%;}
+
+/* ===========================
+   PROJECTS
+   =========================== */
+#projects{background:rgba(0,4,10,.5);}
+.br-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:1.8rem;}
+.br-card{position:relative;overflow:hidden;transition:transform .3s;}
+.br-card::before{content:'';position:absolute;top:0;left:-100%;right:100%;height:2px;
+  transition:left .4s ease,right .4s ease;}
+.br-card.c1::before{background:linear-gradient(90deg,var(--hud),var(--sky));}
+.br-card.c2::before{background:linear-gradient(90deg,var(--amber),var(--hud));}
+.br-card.c3::before{background:linear-gradient(90deg,var(--sky),var(--hud));}
+.br-card:hover::before{left:0;right:0;}
+.br-card:hover{transform:translateY(-4px);}
+.br-n{font-family:'Share Tech Mono',monospace;font-size:.62rem;color:rgba(0,255,157,.35);letter-spacing:.15em;margin-bottom:.65rem;}
+.br-ico{font-size:1.6rem;margin-bottom:.65rem;}
+.br-ti{font-family:'Orbitron',monospace;font-size:.84rem;font-weight:700;line-height:1.3;margin-bottom:.65rem;}
+.br-desc{font-size:.82rem;color:var(--muted);line-height:1.65;margin-bottom:.9rem;}
+.br-tags{display:flex;gap:.35rem;flex-wrap:wrap;}
+.br-tag{font-family:'Share Tech Mono',monospace;font-size:.6rem;letter-spacing:.07em;
+  padding:.14rem .5rem;border:1px solid rgba(0,255,157,.18);color:rgba(0,255,157,.55);border-radius:2px;}
+
+/* ===========================
+   EDUCATION
+   =========================== */
+.edu-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:1.8rem;}
+.edu-hd{background:linear-gradient(135deg,rgba(0,255,157,.07),rgba(0,170,255,.04));
+  border-bottom:1px solid rgba(0,255,157,.12);padding:1.1rem 1.5rem;
+  margin:-1.5rem -1.5rem 1rem -1.5rem;
+  display:flex;align-items:center;justify-content:space-between;}
+.edu-bdg{font-family:'Share Tech Mono',monospace;font-size:.62rem;letter-spacing:.1em;
+  color:var(--void);background:var(--hud);padding:.18rem .55rem;}
+.edu-yr{font-family:'Share Tech Mono',monospace;font-size:.68rem;color:var(--muted);}
+.edu-deg{font-family:'Orbitron',monospace;font-size:.95rem;font-weight:700;margin-bottom:.28rem;}
+.edu-sch{font-size:.83rem;color:var(--sky);font-weight:600;margin-bottom:.65rem;}
+.edu-note{font-size:.8rem;color:var(--muted);line-height:1.65;}
+.lang-row{display:flex;gap:1rem;flex-wrap:wrap;margin-top:2.5rem;}
+.lang-b{font-family:'Share Tech Mono',monospace;font-size:.7rem;letter-spacing:.08em;
+  padding:.38rem 1rem;border:1px solid rgba(0,255,157,.18);color:var(--muted);
+  display:flex;align-items:center;gap:.45rem;animation:langFlt 3s ease-in-out infinite;}
+.lang-b:nth-child(2){animation-delay:.7s;}
+.lang-b:nth-child(3){animation-delay:1.4s;}
+@keyframes langFlt{0%,100%{transform:translateY(0);}50%{transform:translateY(-4px);}}
+.ld{width:7px;height:7px;border-radius:50%;}
+
+/* ===========================
+   CONTACT
+   =========================== */
+#contact{background:rgba(0,8,18,.55);}
+.ct-in{display:grid;grid-template-columns:1.2fr 1fr;gap:5%;align-items:center;}
+.atc-hd{font-family:'Share Tech Mono',monospace;font-size:.72rem;color:var(--muted);
+  letter-spacing:.12em;margin-bottom:1.8rem;
+  background:rgba(0,255,157,.035);border-left:2px solid var(--hud);padding:.7rem 1rem;line-height:1.7;}
+.ct-cards{display:flex;flex-direction:column;gap:.9rem;}
+.cc{display:flex;align-items:center;gap:.9rem;background:rgba(0,255,157,.02);
+  border:1px solid rgba(0,255,157,.1);padding:.9rem 1.2rem;
+  transition:transform .2s,border-color .2s,box-shadow .2s;position:relative;}
+.cc:hover{transform:translateX(8px);border-color:rgba(0,255,157,.28);
+  box-shadow:-4px 0 18px rgba(0,255,157,.07);}
+.cc-ic{width:34px;height:34px;background:rgba(0,255,157,.08);
+  border:1px solid rgba(0,255,157,.18);display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;font-size:.95rem;}
+.cc-lbl{font-family:'Share Tech Mono',monospace;font-size:.6rem;color:rgba(0,255,157,.45);letter-spacing:.1em;text-transform:uppercase;}
+.cc-val{font-size:.85rem;font-weight:500;color:var(--white);margin-top:.12rem;}
+.atc-twr{display:flex;justify-content:center;align-items:center;position:relative;height:320px;}
+.atc-ring{position:absolute;border-radius:50%;border:1px solid rgba(0,255,157,.22);animation:ripX 2.6s ease-out infinite;}
+.atc-ring:nth-child(1){width:150px;height:150px;}
+.atc-ring:nth-child(2){width:210px;height:210px;animation-delay:.85s;border-color:rgba(0,170,255,.16);}
+.atc-ring:nth-child(3){width:270px;height:270px;animation-delay:1.7s;border-color:rgba(255,149,0,.1);}
+@keyframes ripX{0%{transform:scale(.8);opacity:0;}50%{opacity:1;}100%{transform:scale(1.12);opacity:0;}}
+.atc-av{width:118px;height:118px;border-radius:50%;z-index:2;
+  background:radial-gradient(circle at 35% 35%,rgba(0,255,157,.28),var(--void));
+  border:2px solid var(--hud);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-family:'Orbitron',monospace;font-size:2rem;font-weight:900;color:var(--hud);
+  text-shadow:0 0 18px rgba(0,255,157,.9);
+  box-shadow:0 0 40px rgba(0,255,157,.18),inset 0 0 20px rgba(0,255,157,.04);
+  animation:avP 3s ease-in-out infinite;}
+@keyframes avP{0%,100%{box-shadow:0 0 40px rgba(0,255,157,.18);}50%{box-shadow:0 0 60px rgba(0,255,157,.42);}}
+
+/* FOOTER */
+footer{border-top:1px solid rgba(0,255,157,.07);padding:1.8rem 5%;text-align:center;
+  font-family:'Share Tech Mono',monospace;font-size:.68rem;color:var(--muted);letter-spacing:.1em;
+  background:rgba(0,255,157,.008);}
+footer .g{color:var(--hud);}
+
+/* MOBILE */
+@media(max-width:860px){
+  .hero-g{grid-template-columns:1fr;}
+  .radar-wrap{display:none;}
+  .ct-in{grid-template-columns:1fr;}
+  .atc-twr{display:none;}
+  .dg .dc{grid-column:span 12!important;}
+}
+@media(max-width:640px){
+  section{padding:5rem 4.5%;}
+  .nav-links{display:none;}
+  .gauges-g{grid-template-columns:repeat(2,1fr);}
+}
+</style>
+</head>
+<body>
+
+<!-- LOADER -->
+<div id="loader">
+  <div class="ld-box">
+    <div class="ld-title">✈ FLIGHT MANAGEMENT SYSTEM v2.6</div>
+    <div class="ld-line">&gt; INITIALISING PILOT PROFILE........</div>
+    <div class="ld-line ok">&gt; NAVIGATION SYSTEMS..........ONLINE</div>
+    <div class="ld-line ok">&gt; INSTRUMENTS CALIBRATED............OK</div>
+    <div class="ld-line ok">&gt; FLIGHT PLAN FILED.................OK</div>
+    <div class="ld-line">&gt; RUNWAY CLEAR · WINDS FAVOURABLE</div>
+    <div class="ld-line">&gt;&gt; PJ-AVI-2026 · CLEARED FOR DEPARTURE</div>
+    <div class="ld-bar-w"><div class="ld-bar"></div></div>
+    <div class="ld-name">PJ ✈</div>
+  </div>
+</div>
+
+<!-- CURSOR -->
+<div id="cur">
+  <div class="cur-ring"></div>
+  <div class="cur-dot"></div>
+  <div class="cur-l h lft"></div>
+  <div class="cur-l h rgt"></div>
+  <div class="cur-l v up"></div>
+  <div class="cur-l v dn"></div>
+</div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">✈ PJ // AVIATOR</div>
+  <ul class="nav-links">
+    <li><a href="#hero">HOME</a></li>
+    <li><a href="#skills">INSTRUMENTS</a></li>
+    <li><a href="#experience">FLIGHT LOG</a></li>
+    <li><a href="#dashboard">COCKPIT</a></li>
+    <li><a href="#projects">MISSIONS</a></li>
+    <li><a href="#education">CLEARANCES</a></li>
+    <li><a href="#contact">ATC</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <canvas id="star-cvs"></canvas>
+  <div class="hero-g">
+    <!-- RADAR -->
+    <div class="radar-wrap rv fl">
+      <div class="radar-outer">
+        <canvas id="rdCvs" width="360" height="360"></canvas>
+        <span class="rd-lbl N">N 000°</span>
+        <span class="rd-lbl E">090°</span>
+        <span class="rd-lbl S">180°</span>
+        <span class="rd-lbl W">270°</span>
+      </div>
+      <div class="rd-status"><span class="live">◉</span> RADAR ACTIVE · RANGE 120NM · SCANNING</div>
+    </div>
+
+    <!-- TEXT -->
+    <div class="hero-txt">
+      <div class="flt-id">FLT // PJ-AVI-2026 · LONDON HEATHROW DEPARTURE</div>
+      <div class="h-name">
+        <span class="rw">PRATIK</span><br>
+        <span class="rw">JAGTAP</span>
+      </div>
+      <div class="h-role">✈ AVIATION BUSINESS ANALYST · FINAL APPROACH</div>
+      <p class="h-bio">MSc Business Analytics graduate with a proven record in financial analysis, operational reporting, and data-driven decision support — now lining up on final approach into the aviation industry.</p>
+      <div class="h-stats">
+        <div class="h-stat"><div class="st-v">5+</div><div class="st-k">YRS EXPERIENCE</div></div>
+        <div class="h-stat"><div class="st-v">+15%</div><div class="st-k">CSAT UPLIFT</div></div>
+        <div class="h-stat"><div class="st-v">3</div><div class="st-k">INDUSTRIES</div></div>
+        <div class="h-stat"><div class="st-v">10+</div><div class="st-k">TOOLS MASTERED</div></div>
+      </div>
+      <div class="h-cta">
+        <a href="#contact" class="btn btn-hud">✈ INITIATE CONTACT</a>
+        <a href="#experience" class="btn btn-g">VIEW FLIGHT LOG</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- RUNWAY LIGHTS -->
+<div id="rwy"></div>
+
+<!-- MARQUEE -->
+<div class="mq-outer">
+  <div class="mq-track" id="mq"></div>
+</div>
+
+<!-- SKILLS -->
+<section id="skills">
+  <div class="sec-lbl">INSTRUMENT PANEL</div>
+  <div class="sec-title rv">SKILLS &amp; <span class="g">CAPABILITIES</span></div>
+  <div class="sk-tabs rv">
+    <button class="sk-tab on" onclick="showSk('a')">ANALYTICS & BI</button>
+    <button class="sk-tab" onclick="showSk('b')">BUSINESS ANALYSIS</button>
+    <button class="sk-tab" onclick="showSk('c')">TECH & PLATFORMS</button>
+  </div>
+  <div id="sk-a" class="gauges-g">
+    <div class="gw rv"><svg class="g-svg" viewBox="0 0 120 120"><circle class="g-track" cx="60" cy="60" r="50"/><circle class="g-ring gh" cx="60" cy="60" r="50" data-p="95"/><text class="g-pct" x="60" y="57" text-anchor="middle" dominant-baseline="middle">95%</text><text class="g-nm" x="60" y="73" text-anchor="middle">EXCEL ADV.</text></svg><div class="g-lbl">Excel Advanced</div></div>
+    <div class="gw rv"><svg class="g-svg" viewBox="0 0 120 120"><circle class="g-track" cx="60" cy="60" r="50"/><circle class="g-ring gh" cx="60" cy="60" r="50" data-p="90"/><text class="g-pct" x="60" y="57" text-anchor="middle" dominant-baseline="middle">90%</text><text class="g-nm" x="60" y="73" text-anchor="middle">POWER BI</text></svg><div class="g-lbl">Power BI</div></div>
+    <div class="gw rv"><svg class="g-svg" viewBox="0 0 120 120"><circle class="g-track" cx="60" cy="60" r="50"/><circle class="g-ring gs" cx="60" cy="60" r="50" data-p="80"/><text class="g-pct" x="60" y="57" text-anchor="middle" dominant-baseline="middle">80%</text><text class="g-nm" x="60" y="73" text-anchor="middle">TABLEAU</text></svg><div class="g-lbl">Tableau</div></div>
+    <div class="gw rv"><svg class="g-svg" viewBox="0 0 120 120"><circle class="g-track" cx="60" cy="60" r="50"/><circle class="g-ring ga" cx="60" cy="60" r="50" data-p="78"/><text class="g-pct" x="60" y="57" text-anchor="middle" dominant-baseline="middle">78%</text><text class="g-nm" x="60" y="73" text-anchor="middle">ALTERYX</text></svg><div class="g-lbl">Alteryx</div></div>
+  </div>
+  <div id="sk-b" class="gauges-g" style="display:none">
+    <div class="gw rv"><svg class="g-svg" viewBox="0 0 120 120"><circle class="g-track" cx="60" cy="60" r="50"/><circle class="g-ring gh" cx="60" cy="60" r="50" data-p="92"/><text class="g-pct" x="60" y="57" text-anchor="middle" dominant-baseline="middle">92%</text><text class="g-nm" x="60" y="73" text-anchor="middle">REQ. ELICIT.</text></svg><div class="g-lbl">Requirements Elicitation</div></div>
+    <div class="gw rv"><svg class="g-svg" viewBox="0 0 120 120"><circle class="g-track" cx="60" cy="60" r="50"/><circle class="g-ring gh" cx="60" cy="60" r="50" data-p="88"/><text class="g-pct" x="60" y="57" text-anchor="middle" dominant-baseline="middle">88%</text><text class="g-nm" x="60" y="73" text-anchor="middle">FP&amp;A</text></svg><div class="g-lbl">Financial Planning &amp; Analysis</div></div>
+    <div class="gw rv"><svg class="g-svg" viewBox="0 0 120 120"><circle class="g-track" cx="60" cy="60" r="50"/><circle class="g-ring gs" cx="60" cy="60" r="50" data-p="90"/><text class="g-pct" x="60" y="57" text-anchor="middle" dominant-baseline="middle">90%</text><text class="g-nm" x="60" y="73" text-anchor="middle">STAKEHOLDERS</text></svg><div class="g-lbl">Stakeholder Management</div></div>
+    <div class="gw rv"><svg class="g-svg" viewBox="0 0 120 120"><circle class="g-track" cx="60" cy="60" r="50"/><circle class="g-ring ga" cx="60" cy="60" r="50" data-p="85"/><text class="g-pct" x="60" y="57" text-anchor="middle" dominant-baseline="middle">85%</text><text class="g-nm" x="60" y="73" text-anchor="middle">PROCESS OPT.</text></svg><div class="g-lbl">Process Improvement</div></div>
+  </div>
+  <div id="sk-c" class="gauges-g" style="display:none">
+    <div class="gw rv"><svg class="g-svg" viewBox="0 0 120 120"><circle class="g-track" cx="60" cy="60" r="50"/><circle class="g-ring gh" cx="60" cy="60" r="50" data-p="95"/><text class="g-pct" x="60" y="57" text-anchor="middle" dominant-baseline="middle">95%</text><text class="g-nm" x="60" y="73" text-anchor="middle">MS 365</text></svg><div class="g-lbl">Microsoft 365</div></div>
+    <div class="gw rv"><svg class="g-svg" viewBox="0 0 120 120"><circle class="g-track" cx="60" cy="60" r="50"/><circle class="g-ring gs" cx="60" cy="60" r="50" data-p="75"/><text class="g-pct" x="60" y="57" text-anchor="middle" dominant-baseline="middle">75%</text><text class="g-nm" x="60" y="73" text-anchor="middle">CRM / ERP</text></svg><div class="g-lbl">CRM &amp; ERP Systems</div></div>
+    <div class="gw rv"><svg class="g-svg" viewBox="0 0 120 120"><circle class="g-track" cx="60" cy="60" r="50"/><circle class="g-ring ga" cx="60" cy="60" r="50" data-p="70"/><text class="g-pct" x="60" y="57" text-anchor="middle" dominant-baseline="middle">70%</text><text class="g-nm" x="60" y="73" text-anchor="middle">AWS/AZURE</text></svg><div class="g-lbl">AWS / Azure</div></div>
+    <div class="gw rv"><svg class="g-svg" viewBox="0 0 120 120"><circle class="g-track" cx="60" cy="60" r="50"/><circle class="g-ring gh" cx="60" cy="60" r="50" data-p="72"/><text class="g-pct" x="60" y="57" text-anchor="middle" dominant-baseline="middle">72%</text><text class="g-nm" x="60" y="73" text-anchor="middle">HIGHRADIUS</text></svg><div class="g-lbl">HighRadius / RAMP</div></div>
+  </div>
+</section>
+
+<!-- EXPERIENCE -->
+<section id="experience">
+  <div class="sec-lbl">FLIGHT LOG</div>
+  <div class="sec-title rv">WORK <span class="g">EXPERIENCE</span></div>
+  <div class="fl-route">
+    <div class="wpt rv">
+      <div class="hud-card">
+        <div class="wp-code">WPT001 // CURRENT POSITION</div>
+        <div class="wp-ti">Business Analyst – Operations</div>
+        <div class="wp-co">✈ Enterprise Mobility</div>
+        <div class="wp-pe">SEP 2025 — PRESENT</div>
+        <ul class="wp-ul">
+          <li>Led requirements gathering and analysis across finance and operations, supporting multiple concurrent initiatives.</li>
+          <li>Produced As-Is process documentation for key workflows, improving visibility and reducing single points of knowledge failure.</li>
+          <li>Facilitated cross-functional workshops with finance, operations, and management teams to align on requirements and priorities.</li>
+          <li>Conducted exploratory analysis and early-stage discovery, supporting initiative shaping and business case development.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="wpt rv">
+      <div class="hud-card">
+        <div class="wp-code">WPT002 // INTERNSHIP</div>
+        <div class="wp-ti">Business Analyst Intern</div>
+        <div class="wp-co">🚀 Uptrail Ltd</div>
+        <div class="wp-pe">MAR 2025 — JUN 2025</div>
+        <ul class="wp-ul">
+          <li>Built interactive Power BI and Excel dashboards analysing CX data, enabling leadership to identify key satisfaction drivers.</li>
+          <li>Led requirements-gathering sessions with Agile teams, translating business needs into clear technical specifications.</li>
+          <li>Validated datasets and supported digital tool implementation, improving data reliability across operations.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="wpt rv">
+      <div class="hud-card">
+        <div class="wp-code">WPT003 // OPERATIONS</div>
+        <div class="wp-ti">Operations Analyst</div>
+        <div class="wp-co">📈 Nirmalay Ltd</div>
+        <div class="wp-pe">APR 2020 — JUL 2023</div>
+        <ul class="wp-ul">
+          <li>Owned end-to-end financial planning and KPI monitoring, building deep-dive revenue models identifying profitability opportunities.</li>
+          <li>Delivered strategic revenue and market analyses to guide resource allocation and support executive decision-making.</li>
+          <li>Streamlined procurement workflows and renegotiated supplier agreements, contributing to measurable cost savings.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="wpt rv">
+      <div class="hud-card" style="border-color:rgba(0,255,157,.25);background:rgba(0,255,157,.03)">
+        <div class="wp-code" style="color:rgba(0,255,157,.7)">WPT004 // AVIATION ORIGIN ◆</div>
+        <div class="wp-ti">Operations Aviation Analyst</div>
+        <div class="wp-co" style="color:var(--hud)">🛫 CSMIA — Mumbai International Airport</div>
+        <div class="wp-pe" style="color:var(--hud);border-color:rgba(0,255,157,.25);background:rgba(0,255,157,.06)">OCT 2019 — FEB 2020</div>
+        <ul class="wp-ul">
+          <li>Identified efficiency gaps in aviation operations through performance variance analysis of operational and vendor data for senior stakeholders.</li>
+          <li>Reduced operational costs by developing forecasting models and automated reports to support long-term budget planning.</li>
+          <li>Delivered data-backed cost optimisation recommendations by evaluating vendor performance and collaborating with operations teams.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="wpt rv">
+      <div class="hud-card" style="border-color:rgba(255,149,0,.18)">
+        <div class="wp-code" style="color:rgba(255,149,0,.5)">WPT005 // CONCURRENT</div>
+        <div class="wp-ti">Customer Service Assistant</div>
+        <div class="wp-co" style="color:var(--amber)">⛽ British Petroleum</div>
+        <div class="wp-pe" style="color:var(--amber);border-color:rgba(255,149,0,.2);background:rgba(255,149,0,.05)">NOV 2023 — PRESENT (PART-TIME)</div>
+        <ul class="wp-ul">
+          <li>Reduced average service times and improved CSAT by streamlining front-line workflows through transaction trend analysis.</li>
+          <li>Prepared daily sales and stock reconciliation reports, supporting management escalations with data-backed insights.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- DASHBOARD -->
+<section id="dashboard" style="background:rgba(0,6,14,.6)">
+  <div class="sec-lbl">COCKPIT DATA</div>
+  <div class="sec-title rv">ANALYTICS <span class="g">DASHBOARD</span></div>
+  <div class="dg">
+    <div class="hud-card dc s4 rv"><div class="dc-lbl">CSAT UPLIFT PROJECTED</div><div class="kpi-v" style="color:var(--hud)">+15%</div><div class="kpi-s">&gt; Singapore Airlines · Alteryx Analysis</div></div>
+    <div class="hud-card dc s4 rv"><div class="dc-lbl">CAREER ALTITUDE</div><div class="kpi-v" style="color:var(--sky)">5+ YRS</div><div class="kpi-s">&gt; 3 Industries · 5 Organisations</div></div>
+    <div class="hud-card dc s4 rv"><div class="dc-lbl">TOOLS IN ARSENAL</div><div class="kpi-v" style="color:var(--amber)">10+</div><div class="kpi-s">&gt; BI · Cloud · ERP · Analytics platforms</div></div>
+    <div class="hud-card dc s6 rv fl"><div class="dc-lbl">INDUSTRY EXPERIENCE (MONTHS)</div><div class="cw" style="height:220px"><canvas id="barC"></canvas></div></div>
+    <div class="hud-card dc s6 rv fr"><div class="dc-lbl">ANALYST SKILL RADAR</div><div class="cw" style="height:220px"><canvas id="rdC"></canvas></div></div>
+    <div class="hud-card dc s4 rv"><div class="dc-lbl">TOOLSET SPLIT</div><div class="cw" style="height:200px"><canvas id="doC"></canvas></div></div>
+    <div class="hud-card dc s8 rv fr"><div class="dc-lbl">CAREER SENIORITY TRAJECTORY</div><div class="cw" style="height:200px"><canvas id="lnC"></canvas></div></div>
+  </div>
+</section>
+
+<!-- PROJECTS -->
+<section id="projects">
+  <div class="sec-lbl">MISSION BRIEFINGS</div>
+  <div class="sec-title rv">KEY <span class="g">PROJECTS</span></div>
+  <div class="br-g">
+    <div class="hud-card br-card c1 rv"><div class="br-n">MISSION // 001</div><div class="br-ico">🛫</div><div class="br-ti">CSAT ANALYSIS — SINGAPORE AIRLINES</div><div class="br-desc">End-to-end study using Alteryx and statistical analysis to identify key satisfaction drivers. Actionable recommendations with a projected +15% uplift in customer satisfaction scores.</div><div class="br-tags"><span class="br-tag">ALTERYX</span><span class="br-tag">STATISTICS</span><span class="br-tag">AVIATION</span><span class="br-tag">CX</span></div></div>
+    <div class="hud-card br-card c2 rv"><div class="br-n">MISSION // 002</div><div class="br-ico">🤖</div><div class="br-ti">BRITISH AIRWAYS DATA SCIENCE SIM</div><div class="br-desc">Scraped and analysed customer review data to uncover insights. Built a predictive model identifying key factors influencing buying behaviour for a major UK carrier via Forage.</div><div class="br-tags"><span class="br-tag">PYTHON</span><span class="br-tag">PREDICTIVE</span><span class="br-tag">SCRAPING</span><span class="br-tag">FORAGE</span></div></div>
+    <div class="hud-card br-card c3 rv"><div class="br-n">MISSION // 003</div><div class="br-ico">📊</div><div class="br-ti">CX DASHBOARDS — UPTRAIL</div><div class="br-desc">Designed interactive Power BI and Excel dashboards to analyse customer experience data, pinpointing satisfaction drivers and user drop-off points for leadership decisions.</div><div class="br-tags"><span class="br-tag">POWER BI</span><span class="br-tag">EXCEL</span><span class="br-tag">CX ANALYTICS</span></div></div>
+    <div class="hud-card br-card c1 rv"><div class="br-n">MISSION // 004</div><div class="br-ico">💰</div><div class="br-ti">REVENUE MODELLING — NIRMALAY</div><div class="br-desc">Built deep-dive revenue models and KPI monitoring frameworks, identifying profitability opportunities and supporting strategic resource allocation for executive leadership.</div><div class="br-tags"><span class="br-tag">FIN. MODELLING</span><span class="br-tag">KPI</span><span class="br-tag">EXCEL</span></div></div>
+    <div class="hud-card br-card c2 rv"><div class="br-n">MISSION // 005</div><div class="br-ico">🏢</div><div class="br-ti">MUMBAI AIRPORT OPS OPTIMISATION</div><div class="br-desc">Developed forecasting models and automated reports for CSMIA, delivering cost optimisation recommendations through vendor performance evaluation and variance analysis.</div><div class="br-tags"><span class="br-tag">FORECASTING</span><span class="br-tag">AUTOMATION</span><span class="br-tag">AIRPORT OPS</span></div></div>
+    <div class="hud-card br-card c3 rv"><div class="br-n">MISSION // 006</div><div class="br-ico">⚙️</div><div class="br-ti">PROCESS DOCS — ENTERPRISE MOBILITY</div><div class="br-desc">Produced As-Is process documentation for key operational workflows, reducing knowledge silos and improving cross-team visibility across finance and operations.</div><div class="br-tags"><span class="br-tag">PROCESS DESIGN</span><span class="br-tag">DOCUMENTATION</span><span class="br-tag">BA</span></div></div>
+  </div>
+</section>
+
+<!-- EDUCATION -->
+<section id="education" style="background:rgba(0,8,18,.4)">
+  <div class="sec-lbl">PILOT CLEARANCES</div>
+  <div class="sec-title rv">EDUCATION &amp; <span class="g">CREDENTIALS</span></div>
+  <div class="edu-g">
+    <div class="hud-card rv fl">
+      <div class="edu-hd"><span class="edu-bdg">MSC ANALYTICS</span><span class="edu-yr">2023 – 2024</span></div>
+      <div class="edu-deg">MSc Business Analytics</div>
+      <div class="edu-sch">Royal Holloway, University of London</div>
+      <div class="edu-note">Applied business analytics to real-world aviation datasets (Singapore Airlines & Air India), delivering end-to-end insights from raw data to decision-ready recommendations for aviation executives.</div>
+    </div>
+    <div class="hud-card rv fr">
+      <div class="edu-hd"><span class="edu-bdg">BCOM</span><span class="edu-yr">2019 – 2022</span></div>
+      <div class="edu-deg">Bachelor of Commerce</div>
+      <div class="edu-sch">University of Mumbai</div>
+      <div class="edu-note">Founded and operated a business alongside studies, applying accounting and finance principles to real revenue, cost control, and operational decisions — hands-on from day one.</div>
+    </div>
+  </div>
+  <div class="lang-row rv">
+    <div class="lang-b"><span class="ld" style="background:var(--hud)"></span>ENGLISH · FLUENT</div>
+    <div class="lang-b"><span class="ld" style="background:var(--amber)"></span>HINDI · NATIVE</div>
+    <div class="lang-b"><span class="ld" style="background:var(--sky)"></span>MARATHI · NATIVE</div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact">
+  <div class="sec-lbl">ATC COMMUNICATIONS</div>
+  <div class="sec-title rv">ESTABLISH <span class="g">CONTACT</span></div>
+  <div class="ct-in">
+    <div class="rv fl">
+      <div class="atc-hd">LONDON CONTROL · THIS IS PJ-AVI-2026 · REQUESTING VECTORS INTO<br>AVIATION ANALYST ROLE · ALL SYSTEMS GREEN · STANDING BY</div>
+      <div class="ct-cards">
+        <div class="cc hud-card"><div class="cc-ic">📧</div><div><div class="cc-lbl">EMAIL FREQ.</div><div class="cc-val">jagtappratik14@gmail.com</div></div></div>
+        <div class="cc hud-card"><div class="cc-ic">📱</div><div><div class="cc-lbl">VOICE CHANNEL</div><div class="cc-val">+44 7774 708717</div></div></div>
+        <div class="cc hud-card"><div class="cc-ic">📍</div><div><div class="cc-lbl">BASE LOCATION</div><div class="cc-val">London, United Kingdom</div></div></div>
+        <div class="cc hud-card"><div class="cc-ic">🔗</div><div><div class="cc-lbl">TRANSPONDER</div><div class="cc-val">linkedin.com/Pratik</div></div></div>
+        <div class="cc hud-card" style="border-color:rgba(0,255,157,.3)"><div class="cc-ic" style="background:rgba(0,255,157,.1);border-color:rgba(0,255,157,.3)">✅</div><div><div class="cc-lbl">FLIGHT STATUS</div><div class="cc-val" style="color:var(--hud)">OPEN TO AVIATION ANALYST ROLES</div></div></div>
+      </div>
+    </div>
+    <div class="atc-twr rv fr">
+      <div class="atc-ring"></div><div class="atc-ring"></div><div class="atc-ring"></div>
+      <div class="atc-av">PJ</div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div>✈ <span class="g">PRATIK JAGTAP</span> · MSC BUSINESS ANALYTICS · AVIATION ANALYST IN FINAL APPROACH · LONDON, UK ✈</div>
+  <div style="margin-top:.4rem;font-size:.6rem;opacity:.35">ATIS INFO ALPHA: WINDS FAVOURABLE · RUNWAY 27L CLEAR · CLEARED FOR LANDING · HAVE A NICE DAY</div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+/* ── LOADER ── */
+window.addEventListener('load',()=>setTimeout(()=>document.getElementById('loader').classList.add('hide'),2500));
+
+/* ── CURSOR ── */
+const cur=document.getElementById('cur'),curRing=cur.querySelector('.cur-ring');
+document.addEventListener('mousemove',e=>{cur.style.left=e.clientX+'px';cur.style.top=e.clientY+'px';});
+document.addEventListener('mouseover',e=>{if(e.target.closest('a,button,.hud-card,.btn')){curRing.style.width='44px';curRing.style.height='44px';}});
+document.addEventListener('mouseout',e=>{if(e.target.closest('a,button,.hud-card,.btn')){curRing.style.width='28px';curRing.style.height='28px';}});
+
+/* ── STARS ── */
+const sc=document.getElementById('star-cvs'),sx=sc.getContext('2d');
+function rsz(){sc.width=sc.parentElement.offsetWidth;sc.height=sc.parentElement.offsetHeight;}
+rsz();window.addEventListener('resize',rsz);
+const stars=Array.from({length:160},()=>({x:Math.random(),y:Math.random(),r:Math.random()*1.2+.3,ph:Math.random()*Math.PI*2,sp:Math.random()*.006+.002}));
+(function drawStars(){sx.clearRect(0,0,sc.width,sc.height);
+  stars.forEach(s=>{s.ph+=s.sp;const a=Math.sin(s.ph)*.5+.5;sx.beginPath();sx.arc(s.x*sc.width,s.y*sc.height,s.r,0,Math.PI*2);sx.fillStyle=`rgba(0,255,157,${a*.55})`;sx.fill();});
+  requestAnimationFrame(drawStars);})();
+
+/* ── RADAR ── */
+const rc=document.getElementById('rdCvs'),rx=rc.getContext('2d');
+const RW=rc.width,RH=rc.height,rcx=RW/2,rcy=RH/2,rmx=RW/2-22;
+let ang=0;
+const blips=[
+  {a:.42,r:.55,lb:'CSMIA',lh:0},
+  {a:1.15,r:.70,lb:'NIRMALAY',lh:0},
+  {a:2.05,r:.45,lb:'ENTERPRISE MOB.',lh:0},
+  {a:2.95,r:.62,lb:'UPTRAIL',lh:0},
+  {a:3.85,r:.38,lb:'MSc ANALYTICS',lh:0},
+  {a:4.70,r:.76,lb:'SG AIRLINES',lh:0},
+  {a:5.55,r:.52,lb:'BA SIM',lh:0},
+];
+(function drawRadar(){
+  rx.fillStyle='rgba(0,6,13,.93)';rx.fillRect(0,0,RW,RH);
+  // Range rings
+  for(let i=1;i<=5;i++){
+    rx.beginPath();rx.arc(rcx,rcy,rmx*i/5,0,Math.PI*2);
+    rx.strokeStyle=`rgba(0,255,157,${.05+i*.02})`;rx.lineWidth=1;rx.stroke();
+    rx.fillStyle='rgba(0,255,157,.22)';rx.font='7px "Share Tech Mono"';
+    rx.fillText((i*20)+'NM',rcx+rmx*i/5+3,rcy-3);
+  }
+  // Bearing lines
+  for(let i=0;i<12;i++){const a=(i/12)*Math.PI*2;
+    rx.beginPath();rx.moveTo(rcx,rcy);rx.lineTo(rcx+Math.cos(a)*rmx,rcy+Math.sin(a)*rmx);
+    rx.strokeStyle='rgba(0,255,157,.07)';rx.lineWidth=.7;rx.stroke();}
+  // Sweep trail
+  for(let t=0;t<24;t++){
+    const ta=ang-(t/24)*(Math.PI/2.2);const al=(1-t/24)*.1;
+    rx.beginPath();rx.moveTo(rcx,rcy);rx.arc(rcx,rcy,rmx,ta-(Math.PI/2.2/24),ta);rx.closePath();
+    rx.fillStyle=`rgba(0,255,157,${al})`;rx.fill();}
+  // Sweep line
+  rx.beginPath();rx.moveTo(rcx,rcy);rx.lineTo(rcx+Math.cos(ang)*rmx,rcy+Math.sin(ang)*rmx);
+  rx.strokeStyle='rgba(0,255,157,.92)';rx.lineWidth=1.5;
+  rx.shadowBlur=8;rx.shadowColor='rgba(0,255,157,.6)';rx.stroke();rx.shadowBlur=0;
+  // Blips
+  const now=Date.now();
+  blips.forEach(b=>{
+    const ba=b.a%(Math.PI*2),ra=((ang%(Math.PI*2))+Math.PI*2)%(Math.PI*2);
+    const df=Math.abs(ra-ba);const wd=Math.min(df,Math.PI*2-df);
+    if(wd<.06)b.lh=now;
+    const age=now-b.lh,alpha=Math.max(0,1-age/4500);
+    if(alpha>0){
+      const bx=rcx+Math.cos(b.a)*rmx*b.r,by=rcy+Math.sin(b.a)*rmx*b.r;
+      rx.beginPath();rx.arc(bx,by,5,0,Math.PI*2);
+      rx.fillStyle=`rgba(0,255,157,${alpha*.25})`;rx.fill();
+      rx.beginPath();rx.arc(bx,by,2.5,0,Math.PI*2);
+      rx.fillStyle=`rgba(0,255,157,${alpha})`;rx.shadowBlur=8;rx.shadowColor='rgba(0,255,157,.8)';rx.fill();rx.shadowBlur=0;
+      rx.fillStyle=`rgba(0,255,157,${alpha*.8})`;rx.font='7px "Share Tech Mono"';rx.fillText(b.lb,bx+7,by-3);
+    }
+  });
+  // Center
+  rx.beginPath();rx.arc(rcx,rcy,2.5,0,Math.PI*2);rx.fillStyle='#00ff9d';rx.shadowBlur=8;rx.shadowColor='#00ff9d';rx.fill();rx.shadowBlur=0;
+  // Cross hairs
+  rx.strokeStyle='rgba(0,255,157,.18)';rx.lineWidth=.7;
+  rx.beginPath();rx.moveTo(rcx-rmx,rcy);rx.lineTo(rcx+rmx,rcy);rx.stroke();
+  rx.beginPath();rx.moveTo(rcx,rcy-rmx);rx.lineTo(rcx,rcy+rmx);rx.stroke();
+  ang+=.013;if(ang>Math.PI*2)ang-=Math.PI*2;
+  requestAnimationFrame(drawRadar);})();
+
+/* ── RUNWAY LIGHTS ── */
+const rwy=document.getElementById('rwy');
+for(let i=0;i<42;i++){const l=document.createElement('div');l.className='rl';l.style.setProperty('--i',i);rwy.appendChild(l);}
+
+/* ── MARQUEE ── */
+const orgs=['✈ ENTERPRISE MOBILITY','⛽ BRITISH PETROLEUM','🚀 UPTRAIL LTD','📊 NIRMALAY LTD','🛫 CSMIA MUMBAI','✈ SINGAPORE AIRLINES','🇬🇧 BRITISH AIRWAYS','🎓 ROYAL HOLLOWAY UOL','📚 UNIVERSITY OF MUMBAI','🔧 POWER BI','📐 ALTERYX','☁️ AWS / AZURE'];
+const mt=document.getElementById('mq');let mh='';
+[...orgs,...orgs].forEach(o=>{mh+=`<span class="mq-i"><span class="d">◆</span>${o}</span>`;});
+mt.innerHTML=mh;
+
+/* ── SCROLL REVEAL ── */
+const rvs=document.querySelectorAll('.rv');
+new IntersectionObserver(e=>{e.forEach(el=>{if(el.isIntersecting)el.target.classList.add('vis');});},{threshold:.1}).observe&&
+rvs.forEach(r=>new IntersectionObserver(e=>{e.forEach(el=>{if(el.isIntersecting)el.target.classList.add('vis');});},{threshold:.08}).observe(r));
+
+/* ── GAUGES ── */
+const gauges=document.querySelectorAll('.g-ring');
+const go=new IntersectionObserver(e=>{
+  e.forEach(el=>{if(el.isIntersecting){const p=parseFloat(el.target.dataset.p||0);
+    el.target.style.strokeDashoffset=314.16*(1-p/100);go.unobserve(el.target);}});},{threshold:.3});
+gauges.forEach(g=>go.observe(g));
+
+/* ── SKILL TABS ── */
+function showSk(cat){
+  ['a','b','c'].forEach(c=>{
+    document.getElementById('sk-'+c).style.display=c===cat?'grid':'none';
+    document.querySelector(`[onclick="showSk('${c}')"]`).classList.toggle('on',c===cat);
+  });
+  document.querySelectorAll('#sk-'+cat+' .g-ring').forEach(g=>{
+    const p=parseFloat(g.dataset.p||0);g.style.strokeDashoffset=314.16;
+    setTimeout(()=>{g.style.strokeDashoffset=314.16*(1-p/100);},60);
+  });
+}
+
+/* ── CHARTS ── */
+Chart.defaults.color='rgba(0,255,157,.45)';
+Chart.defaults.borderColor='rgba(0,255,157,.07)';
+Chart.defaults.font.family="'Share Tech Mono',monospace";
+Chart.defaults.font.size=9.5;
+
+new Chart(document.getElementById('barC'),{type:'bar',
+  data:{labels:['ENTERPRISE MOB.','UPTRAIL','NIRMALAY','CSMIA','BP (P/T)'],
+  datasets:[{label:'Months',data:[8,4,39,5,30],
+    backgroundColor:['rgba(0,255,157,.65)','rgba(0,170,255,.65)','rgba(255,149,0,.65)','rgba(0,255,157,.45)','rgba(255,149,0,.45)'],
+    borderColor:['#00ff9d','#00aaff','#ff9500','#00ff9d','#ff9500'],
+    borderWidth:1.5,borderRadius:3}]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+    scales:{x:{grid:{color:'rgba(0,255,157,.04)'}},y:{grid:{color:'rgba(0,255,157,.04)'}}}}});
+
+new Chart(document.getElementById('rdC'),{type:'radar',
+  data:{labels:['FP&A','Data Analysis','Stakeholder Mgmt','Process Opt.','BI Tools','Aviation Domain'],
+  datasets:[{data:[88,90,90,85,90,78],backgroundColor:'rgba(0,255,157,.09)',
+    borderColor:'#00ff9d',pointBackgroundColor:'#00ff9d',
+    pointBorderColor:'rgba(0,6,13,.9)',borderWidth:1.5}]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+    scales:{r:{grid:{color:'rgba(0,255,157,.1)'},angleLines:{color:'rgba(0,255,157,.07)'},
+      ticks:{display:false},pointLabels:{font:{size:9},color:'rgba(0,255,157,.6)'}}}}});
+
+new Chart(document.getElementById('doC'),{type:'doughnut',
+  data:{labels:['BI & Reporting','Finance Tools','Cloud','CRM/ERP'],
+  datasets:[{data:[40,25,20,15],
+    backgroundColor:['rgba(0,255,157,.75)','rgba(0,170,255,.75)','rgba(255,149,0,.75)','rgba(0,255,157,.35)'],
+    borderColor:'rgba(0,6,13,.9)',borderWidth:3}]},
+  options:{responsive:true,maintainAspectRatio:false,cutout:'68%',
+    plugins:{legend:{position:'bottom',labels:{font:{size:8.5},boxWidth:10,padding:7,color:'rgba(0,255,157,.55)'}}}}});
+
+const lx=document.getElementById('lnC').getContext('2d');
+const lg=lx.createLinearGradient(0,0,0,200);
+lg.addColorStop(0,'rgba(0,255,157,.22)');lg.addColorStop(1,'rgba(0,255,157,0)');
+new Chart(lx,{type:'line',
+  data:{labels:['2019','2020','2021','2022','2023','2024','2025','2026'],
+  datasets:[{data:[20,30,42,58,68,80,88,96],fill:true,backgroundColor:lg,
+    borderColor:'#00ff9d',pointBackgroundColor:'#00ff9d',
+    pointBorderColor:'rgba(0,6,13,.9)',pointRadius:4,tension:.4,borderWidth:2}]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+    scales:{x:{grid:{color:'rgba(0,255,157,.04)'}},y:{grid:{color:'rgba(0,255,157,.04)'},min:0,max:100}}}});
+</script>
+</body>
+</html>
